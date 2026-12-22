@@ -4,7 +4,14 @@ import {db,migrate,seedDemo} from './db.js';
 import {dispatchSms} from './sms.js';
 import {migrateGuardian,seedGuardian} from './guardianDb.js';
 
-const port=Number(process.env.PORT)||4000;
+const port = Number(process.env.PORT) || 4000;
+
+const host =
+  process.env.RENDER === 'true'
+    ? '0.0.0.0'
+    : process.env.TEMPORARY_DEMO === 'true'
+      ? '127.0.0.1'
+      : '0.0.0.0';
 async function main(){
  if(process.env.TEMPORARY_DEMO==='true'&&(process.env.NODE_ENV!=='development'||process.env.DATABASE_URL||!process.env.DATABASE_FILE||!process.env.UPLOAD_DIR||process.env.SEED_DEMO!=='true'||process.env.SMS_PROVIDER!=='mock'||process.env.STORAGE_DRIVER!=='local'||(process.env.DEMO_ACCESS_PASSWORD||'').length<24))throw new Error('Temporary demo requires isolated local storage, mock SMS and an access password.');
 
@@ -18,7 +25,9 @@ async function main(){
   if(process.env.STORAGE_DRIVER!=='s3'||!process.env.S3_BUCKET||!process.env.S3_ACCESS_KEY_ID||!process.env.S3_SECRET_ACCESS_KEY)throw new Error('Production requires private persistent object storage.');
  }
  await migrate();await migrateGuardian();await seedDemo();await seedGuardian();
- const server=app.listen(port,process.env.TEMPORARY_DEMO==='true'?'127.0.0.1':'0.0.0.0',()=>console.log(`Public Grievance Portal API ready on port ${port}`));
+ const server = app.listen(port, host, () => {
+  console.log(`Public Grievance Portal API ready on ${host}:${port}`);
+});
  // Opportunistic outbox dispatcher. For mission-critical delivery, deploy a durable background worker.
  let processing=false;
  const interval=setInterval(async()=>{
