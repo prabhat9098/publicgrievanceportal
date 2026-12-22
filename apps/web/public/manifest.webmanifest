@@ -1,0 +1,11 @@
+{
+  "name": "Public Grievance Portal",
+  "short_name": "Public Grievance Portal",
+  "description": "An organized workspace for public service applications",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#6968e9",
+  "icons": [{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}

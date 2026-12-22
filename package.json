@@ -1,0 +1,27 @@
+{
+  "name": "eoffice-nova",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c green,cyan \"npm run dev -w @eoffice/api\" \"npm run dev -w @eoffice/web\"",
+    "build": "npm run build -w @eoffice/web && npm run build -w @eoffice/api",
+    "start": "npm run start -w @eoffice/api",
+    "test": "npm run test -w @eoffice/api && npm run check -w @eoffice/web",
+    "check": "npm run typecheck -w @eoffice/api && npm run check -w @eoffice/web",
+    "setup:demo": "node scripts-setup-demo.mjs",
+    "i18n:check": "node scripts/check-i18n.cjs",
+    "setup:admin": "npm run setup:admin -w @eoffice/api",
+    "predev": "node scripts-setup-demo.mjs",
+    "demo:live": "node scripts/start-temporary-demo.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
