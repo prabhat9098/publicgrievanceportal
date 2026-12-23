@@ -1,5 +1,12 @@
 /* Additional reviewed interface strings for the original office screens. */
 export const additionalTerms: Record<string,[string,string]> = {
+ "Shared evaluation account. Fictional data only.":["साझा परीक्षण खाता। केवल काल्पनिक डेटा।","सामायिक चाचणी खाते. फक्त काल्पनिक माहिती."],
+
+ "Username or email":["उपयोगकर्ता नाम या ईमेल","वापरकर्ता नाव किंवा ईमेल"],
+
+ "Application management":["आवेदन प्रबंधन","अर्ज व्यवस्थापन"],
+ "Citizen services":["नागरिक सेवाएँ","नागरिक सेवा"],
+
  "Additional documents":["अतिरिक्त दस्तावेज़","अतिरिक्त कागदपत्रे"],
  "Optional: up to 5 files, 8 MB each. PDF, PNG, JPEG or WebP.":["वैकल्पिक: 5 फ़ाइलें, प्रत्येक 8 MB तक। PDF, PNG, JPEG या WebP।","ऐच्छिक: 5 फाइल्स, प्रत्येकी 8 MB पर्यंत. PDF, PNG, JPEG किंवा WebP."],
  "I have reviewed my details and attachments.":["मैंने अपने विवरण और दस्तावेज़ों की समीक्षा की है।","मी माझी माहिती आणि कागदपत्रे तपासली आहेत."],

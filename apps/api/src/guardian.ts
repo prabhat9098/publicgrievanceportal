@@ -3,7 +3,7 @@ import {rateLimit} from 'express-rate-limit';
 import multer from 'multer';
 import {randomBytes} from 'node:crypto';
 import {z} from 'zod';
-import {db,now,uid} from './db.js';
+import {db,now,uid,evaluationMode} from './db.js';
 import {allocateNumber,indiaDay,indiaYear} from './guardianDb.js';
 import {allowed,actor,audit,sha} from './security.js';
 import {parse,id} from './validation.js';
@@ -38,7 +38,7 @@ function safePublicAudit(tx:any,req:Request,applicationId:string,action:string,p
 async function validReceipt(appId:string,token:string){if(!/^[\w-]{30,100}$/.test(token))return false;return !!await db('citizen_receipts').where({application_id:appId,token_hash:sha(token)}).first();}
 
 // The public portal never exposes the internal applicant directory or staff audit history.
-publicGuardian.get('/config',(_req,res)=>res.json({demo:process.env.NODE_ENV!=='production'}));
+publicGuardian.get('/config',(_req,res)=>res.json({demo:process.env.NODE_ENV!=='production',evaluationMode}));
 publicGuardian.get('/lookups',async(_req,res)=>res.json({data:await db('lookups').where({is_active:true}).whereIn('kind',['department','category','applicant_type']).select('id','kind','name').orderBy('sort_order')}));
 publicGuardian.post('/otp/request',pubLimiter,async(req,res)=>{
  const input=parse(z.object({phone:z.string().regex(/^\d{10}$/),language:z.enum(['en','hi','mr']).optional()}),req.body);

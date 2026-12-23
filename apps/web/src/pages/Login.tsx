@@ -16,11 +16,13 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../auth";
-import { post, friendlyError } from "../api";
+import { api, post, friendlyError } from "../api";
 import { useLanguage, T, trStatic } from "../i18n";
 import { toast } from "sonner";
 
 export default function Login() {
+  const [evaluationMode,setEvaluationMode] = useState(false);
+  useEffect(()=>{api<{evaluationMode:boolean}>("/api/public/config").then(data=>setEvaluationMode(data.evaluationMode)).catch(()=>{});},[]);
   const [method, setMethod] =
     useState<"admin" | "otp">("admin");
 
@@ -213,8 +215,7 @@ export default function Login() {
 
           <p>
             <T>
-              Every application, every citizen, every decision —
-              connected in one intelligent workspace.
+              Every application, every citizen, every decision — connected in one intelligent workspace.
             </T>
           </p>
 
@@ -360,11 +361,11 @@ export default function Login() {
               <>
                 <label>
                   <span>
-                    <T>Work email</T>
+                    <T>Username or email</T>
                   </span>
 
                   <input
-                    type="email"
+                    type="text"
                     autoComplete="username"
                     required
                     value={email}
@@ -372,7 +373,7 @@ export default function Login() {
                       setEmail(e.target.value);
                       resetOtp();
                     }}
-                    placeholder={trStatic("you@office.gov.in")}
+                    placeholder={trStatic("Username or email")}
                   />
                 </label>
 
@@ -492,9 +493,7 @@ export default function Login() {
             {method === "otp" && (
               <p className="staff-help">
                 <T>
-                  Staff accounts are created by the office
-                  administrator. Contact your administrator
-                  to activate access.
+                  Staff accounts are created by the office administrator. Contact your administrator to activate access.
                 </T>
               </p>
             )}
@@ -516,13 +515,13 @@ export default function Login() {
             </button>
           </form>
 
+          {evaluationMode && <p className="staff-help"><T>Shared evaluation account. Fictional data only.</T></p>}
           <div className="login-footnote">
             <ShieldCheck size={17} />
 
             <span>
               <T>
-                Your session is private, and all record
-                changes are tracked.
+                Your session is private, and all record changes are tracked.
               </T>
             </span>
           </div>

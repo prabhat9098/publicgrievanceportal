@@ -12,7 +12,7 @@ import bcrypt from "bcryptjs";
 import path from "node:path";
 import fs from "node:fs";
 import { randomInt, randomUUID } from "node:crypto";
-import { db, now, uid, ROOT } from "./db.js";
+import { db, now, uid, ROOT, evaluationMode } from "./db.js";
 import {
   authenticate,
   allowed,
@@ -56,9 +56,8 @@ if (
   app.set('trust proxy', 1);
 }
 
-if (process.env.TEMPORARY_DEMO === 'true') {
+if (process.env.NODE_ENV !== 'production') {
   app.use((_req, res, next) => {
-    res.set('Cache-Control', 'no-store');
     res.set('X-Robots-Tag', 'noindex, nofollow');
     next();
   });
@@ -110,7 +109,7 @@ app.use("/api", (req, res, next) => {
       }
       const own = req.get("host");
       const dev =
-        process.env.NODE_ENV !== "production" &&
+        process.env.NODE_ENV !== "production" && process.env.RENDER !== "true" &&
         /^(localhost|127\.0\.0\.1):\d+$/.test(host);
       if (host !== own && !dev)
         return res
@@ -212,6 +211,8 @@ app.get("/api/health", async (_req, res) => {
   await db.raw("select 1");
   res.json({ ok: true, service: "grievance-api", timestamp: now() });
 });
+// Retired public setup endpoint. No browser password challenge.
+app.post("/api/auth/setup-admin", (_req,res)=>res.status(404).json({message:"Not found."}));
 app.post(
   "/api/auth/login",
   loginLimiter,
@@ -1172,6 +1173,7 @@ app.patch("/api/users/:id", allowed("ADMIN"), async (req, res) => {
   const data = await db.transaction(async (tx) => {
     const old = await tx("users").where({ id: target }).first();
     if (!old) throw errors(404, "User not found.");
+    if(evaluationMode && old.email === "admin") throw errors(422, "The evaluation administrator is fixed until evaluation mode ends.");
     if (
       target === actor(req).id &&
       (input.is_active === false || (input.role && input.role !== "ADMIN"))

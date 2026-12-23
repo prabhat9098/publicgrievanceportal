@@ -5,7 +5,7 @@ const provider = () =>
 
 const mockAllowed = () =>
   provider() === 'mock' &&
-  process.env.NODE_ENV === 'development' &&
+  ['development', 'test'].includes(process.env.NODE_ENV || '') &&
   process.env.RENDER !== 'true';
 
 export function smsState() {

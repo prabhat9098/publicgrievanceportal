@@ -5,7 +5,7 @@ export type Role='ADMIN'|'OFFICER'|'STAFF'|'VIEWER'|'PA'|'SECTION_OFFICER'|'DEPA
 export interface Actor{ id:string;name:string;email:string|null;phone:string|null;role:Role;department_id:string|null; }
 const prod=process.env.NODE_ENV==='production';
 const cookieName=prod?'__Host-grievance_session':'grievance_session';
-const cookieOptions={httpOnly:true,sameSite:'lax' as const,secure:prod||process.env.COOKIE_SECURE==='true',path:'/'};
+const cookieOptions={httpOnly:true,sameSite:'lax' as const,secure:prod||process.env.RENDER==='true'||process.env.COOKIE_SECURE==='true',path:'/'};
 export function actor(req:Request):Actor{return (req as Request & {actor:Actor}).actor;}
 export function sha(input:string){return createHash('sha256').update(input).digest('hex');}
 export function otpDigest(phone:string,code:string){const pepper=process.env.OTP_PEPPER;if(!pepper)throw new Error('OTP_PEPPER is required for OTP');return createHmac('sha256',pepper).update(`${phone}:${code}`).digest('hex');}

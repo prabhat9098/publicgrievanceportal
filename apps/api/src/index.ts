@@ -1,11 +1,13 @@
 import 'dotenv/config';
 
 import { app } from './app.js';
+import bcrypt from 'bcryptjs';
 
 import {
   db,
   migrate,
   initializeMasterData,
+  evaluationMode, now, uid,
 } from './db.js';
 
 import { dispatchSms } from './sms.js';
@@ -102,6 +104,17 @@ async function main() {
   await migrateGuardian();
 
   await initializeMasterData();
+  if (evaluationMode) {
+    const stamp = now();
+    await db('users').insert({id:uid(),name:'Administrator (Evaluation)',email:'admin',phone:'9000000000',role:'ADMIN',is_active:true,password_hash:await bcrypt.hash('admin',12),created_at:stamp,updated_at:stamp});
+    console.warn('ISOLATED PUBLIC EVALUATION MODE: shared administrator credentials, fictional data only; records reset on restart.');
+  } else if (!(await db('users').where({role:'ADMIN'}).first())) {
+    console.warn('No administrator exists. Create one manually with npm run setup:admin.');
+  }
+  if (process.env.RENDER === 'true' && !process.env.DATABASE_URL?.trim()) {
+    console.warn('Render temporary SQLite: accounts and records are lost on restart. Configure persistent DATABASE_URL for ongoing access.');
+  }
+
 
   /*
   |--------------------------------------------------------------------------

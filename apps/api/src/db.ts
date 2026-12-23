@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import fs from 'node:fs';
+import os from 'node:os';
 import { randomUUID } from 'node:crypto';
 
 /*
@@ -26,6 +27,26 @@ dotenv.config({
 |--------------------------------------------------------------------------
 */
 
+// Evaluation credentials must never grant access to a real database.
+export const evaluationMode = process.env.DEMO_ADMIN_ENABLED === 'true';
+if (evaluationMode) {
+  if (process.env.NODE_ENV !== 'development')
+    throw new Error('Evaluation administrator is prohibited outside development mode.');
+  if (process.env.DATABASE_URL?.trim())
+    throw new Error('Remove DATABASE_URL before enabling the isolated evaluation administrator.');
+  process.env.DATABASE_FILE = ':memory:';
+  process.env.STORAGE_DRIVER = 'local';
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'grievance-evaluation-'));
+  process.env.UPLOAD_DIR = path.join(temporary, 'uploads');
+  process.once('exit', () => { try {fs.rmSync(temporary,{recursive:true,force:true});} catch {} });
+  process.env.SMS_PROVIDER = process.env.RENDER === 'true' ? 'disabled' : 'mock';
+  process.env.SMS_NOTIFICATIONS_ENABLED = 'false';
+  process.env.ADMIN_MFA = 'false';
+  process.env.RESEND_API_KEY = '';
+  process.env.EMAIL_FROM = '';
+  process.env.CLAMAV_HOST = '';
+}
+
 const databaseUrl = process.env.DATABASE_URL?.trim();
 
 const databaseClient =
@@ -36,7 +57,7 @@ const databaseClient =
 
 const file =
   process.env.DATABASE_FILE ||
-  path.join(ROOT, 'apps/api/data/grievance.sqlite');
+  (fs.existsSync(path.join(ROOT, 'apps/api/data/grievance.sqlite')) ? path.join(ROOT, 'apps/api/data/grievance.sqlite') : fs.existsSync(path.join(ROOT, 'apps/api/data/eoffice.sqlite')) ? path.join(ROOT, 'apps/api/data/eoffice.sqlite') : path.join(ROOT, 'apps/api/data/grievance.sqlite'));
 
 if (!databaseUrl && file !== ':memory:') {
   fs.mkdirSync(path.dirname(file), {

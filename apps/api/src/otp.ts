@@ -16,7 +16,7 @@ export async function requestOtp(
 ) {
   const mock =
     process.env.SMS_PROVIDER === 'mock' &&
-    process.env.NODE_ENV === 'development' &&
+    ['development', 'test'].includes(process.env.NODE_ENV || '') &&
     process.env.RENDER !== 'true';
 
   if (!mock && process.env.SMS_PROVIDER !== 'twilio') {
