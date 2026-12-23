@@ -1,6 +1,25 @@
 {
-  "name":"@eoffice/web", "version":"1.0.0", "private":true, "type":"module",
-  "scripts":{"dev":"vite --host 0.0.0.0", "build":"tsc -b && vite build", "check":"tsc --noEmit", "preview":"vite preview --host 0.0.0.0"},
-  "dependencies":{"@tanstack/react-query":"^5.90.0", "date-fns":"^4.1.0", "lucide-react":"^0.468.0", "react":"^19.2.0", "react-dom":"^19.2.0", "react-router-dom":"^7.9.3", "recharts":"^3.2.1", "sonner":"^2.0.7"},
-  "devDependencies":{"@types/react":"^19.2.0", "@types/react-dom":"^19.2.0", "@vitejs/plugin-react":"^4.7.0", "typescript":"^5.9.3", "vite":"^6.3.6"}
+  "name": "eoffice-nova",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c green,cyan \"npm run dev -w @eoffice/api\" \"npm run dev -w @eoffice/web\"",
+    "build": "npm run build -w @eoffice/web && npm run build -w @eoffice/api",
+    "start": "npm run start -w @eoffice/api",
+    "test": "npm run test -w @eoffice/api && npm run check -w @eoffice/web",
+    "check": "npm run typecheck -w @eoffice/api && npm run check -w @eoffice/web",
+    "i18n:check": "node scripts/check-i18n.cjs",
+    "setup:admin": "npm run setup:admin -w @eoffice/api",
+    "create:admin": "npm run create:admin -w @eoffice/api"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
 }

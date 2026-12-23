@@ -1,49 +1,49 @@
 import 'dotenv/config';
+
 import { app } from './app.js';
-import { db, migrate, seedDemo } from './db.js';
-import { dispatchSms } from './sms.js';
+
 import {
-  migrateGuardian,
-  seedGuardian,
-} from './guardianDb.js';
+  db,
+  migrate,
+  initializeMasterData,
+} from './db.js';
+
+import { dispatchSms } from './sms.js';
+
+import { migrateGuardian } from './guardianDb.js';
 
 const port = Number(process.env.PORT) || 4000;
 
 const host =
-  process.env.RENDER === 'true'
+  process.env.RENDER === 'true' ||
+  process.env.NODE_ENV === 'production'
     ? '0.0.0.0'
-    : process.env.TEMPORARY_DEMO === 'true'
-      ? '127.0.0.1'
-      : '0.0.0.0';
+    : '127.0.0.1';
 
 async function main() {
-  if (
-    process.env.TEMPORARY_DEMO === 'true' &&
-    (
-      process.env.NODE_ENV !== 'development' ||
-      process.env.DATABASE_URL ||
-      !process.env.DATABASE_FILE ||
-      !process.env.UPLOAD_DIR ||
-      process.env.SEED_DEMO !== 'true' ||
-      process.env.SMS_PROVIDER !== 'mock' ||
-      process.env.STORAGE_DRIVER !== 'local'
-    )
-  ) {
-    throw new Error(
-      'Temporary hosting requires isolated local storage and mock SMS.'
-    );
-  }
-
-  if (
-    process.env.NODE_ENV === 'production' &&
-    !process.env.DATABASE_URL
-  ) {
-    throw new Error(
-      'Production requires DATABASE_URL (persistent SQL database).'
-    );
-  }
+  /*
+  |--------------------------------------------------------------------------
+  | Production Configuration Validation
+  |--------------------------------------------------------------------------
+  */
 
   if (process.env.NODE_ENV === 'production') {
+    if (!process.env.DATABASE_URL) {
+      throw new Error(
+        'Production requires a persistent DATABASE_URL.'
+      );
+    }
+
+    if (
+      !/^(postgres(?:ql)?|mysql2?):\/\//.test(
+        process.env.DATABASE_URL
+      )
+    ) {
+      throw new Error(
+        'Production requires PostgreSQL or MySQL.'
+      );
+    }
+
     if (
       process.env.SEED_DEMO === 'true' ||
       process.env.SMS_PROVIDER === 'mock'
@@ -54,21 +54,11 @@ async function main() {
     }
 
     if (
-      !/^(postgres(?:ql)?|mysql2?):\/\//.test(
-        process.env.DATABASE_URL || ''
-      )
-    ) {
-      throw new Error(
-        'Production requires a persistent PostgreSQL or MySQL connection URL.'
-      );
-    }
-
-    if (
       (process.env.OTP_PEPPER || '').length < 32 ||
       process.env.OTP_PEPPER?.includes('development')
     ) {
       throw new Error(
-        'Set a random production OTP_PEPPER of at least 32 characters.'
+        'Configure a secure OTP_PEPPER of at least 32 characters.'
       );
     }
 
@@ -79,13 +69,13 @@ async function main() {
       !process.env.TWILIO_FROM
     ) {
       throw new Error(
-        'Production requires configured SMS for staff and administrator verification.'
+        'Production requires a configured SMS provider.'
       );
     }
 
     if (!process.env.CLAMAV_HOST) {
       throw new Error(
-        'Production requires a private ClamAV attachment scanner.'
+        'Production requires an attachment malware scanner.'
       );
     }
 
@@ -96,21 +86,40 @@ async function main() {
       !process.env.S3_SECRET_ACCESS_KEY
     ) {
       throw new Error(
-        'Production requires private persistent object storage.'
+        'Production requires persistent object storage.'
       );
     }
   }
 
+  /*
+  |--------------------------------------------------------------------------
+  | Database Initialization
+  |--------------------------------------------------------------------------
+  */
+
   await migrate();
+
   await migrateGuardian();
-  await seedDemo();
-  await seedGuardian();
+
+  await initializeMasterData();
+
+  /*
+  |--------------------------------------------------------------------------
+  | Start Server
+  |--------------------------------------------------------------------------
+  */
 
   const server = app.listen(port, host, () => {
     console.log(
       `Public Grievance Portal API ready on ${host}:${port}`
     );
   });
+
+  /*
+  |--------------------------------------------------------------------------
+  | Notification Processing
+  |--------------------------------------------------------------------------
+  */
 
   let processing = false;
 
@@ -129,27 +138,35 @@ async function main() {
 
     try {
       const queued = await db('notification_outbox')
-        .where({ status: 'queued' })
+        .where({
+          status: 'queued',
+        })
         .orderBy('created_at', 'asc')
         .limit(8);
 
       for (const item of queued) {
         try {
           await dispatchSms(item.id);
-        } catch (e) {
+        } catch (error) {
           console.error(
             'SMS dispatch failed',
             item.id,
-            (e as Error).message
+            (error as Error).message
           );
         }
       }
-    } catch (e) {
-      console.error('Outbox poll failed', e);
+    } catch (error) {
+      console.error('Outbox poll failed', error);
     } finally {
       processing = false;
     }
   }, 20000);
+
+  /*
+  |--------------------------------------------------------------------------
+  | Database Maintenance
+  |--------------------------------------------------------------------------
+  */
 
   const maintenance = setInterval(async () => {
     try {
@@ -170,11 +187,15 @@ async function main() {
         .delete();
 
       await db('notification_outbox')
-        .where({ status: 'sending' })
+        .where({
+          status: 'sending',
+        })
         .where(
           'attempted_at',
           '<',
-          new Date(Date.now() - 600000).toISOString()
+          new Date(
+            Date.now() - 600000
+          ).toISOString()
         )
         .update({
           status: 'needs_review',
@@ -186,11 +207,25 @@ async function main() {
     }
   }, 600000);
 
+  /*
+  |--------------------------------------------------------------------------
+  | Graceful Shutdown
+  |--------------------------------------------------------------------------
+  */
+
+  let shuttingDown = false;
+
   const shutdown = async () => {
+    if (shuttingDown) return;
+
+    shuttingDown = true;
+
     clearInterval(interval);
     clearInterval(maintenance);
 
-    server.close();
+    await new Promise<void>((resolve) => {
+      server.close(() => resolve());
+    });
 
     await db.destroy();
 
@@ -201,7 +236,8 @@ async function main() {
   process.on('SIGTERM', shutdown);
 }
 
-main().catch((err) => {
-  console.error('Startup error:', err);
+main().catch((error) => {
+  console.error('Startup error:', error);
+
   process.exit(1);
 });
