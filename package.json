@@ -12,11 +12,9 @@
     "start": "npm run start -w @eoffice/api",
     "test": "npm run test -w @eoffice/api && npm run check -w @eoffice/web",
     "check": "npm run typecheck -w @eoffice/api && npm run check -w @eoffice/web",
-    "setup:demo": "node scripts-setup-demo.mjs",
     "i18n:check": "node scripts/check-i18n.cjs",
     "setup:admin": "npm run setup:admin -w @eoffice/api",
-    "predev": "node scripts-setup-demo.mjs",
-    "demo:live": "node scripts/start-temporary-demo.mjs"
+    "create:admin": "npm run create:admin -w @eoffice/api"
   },
   "engines": {
     "node": ">=22.0.0"
